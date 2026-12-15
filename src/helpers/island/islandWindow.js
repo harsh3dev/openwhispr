@@ -5,7 +5,7 @@ const ISLAND_WIDTH = 240;
 const STRIP_HEIGHT = 26; // waveform area below the notch
 const FLAT_HEIGHT = 30;
 let ISLAND_HEIGHT = 40;
-const HIDE_DELAY_MS = 320; // lets the blur-out animation finish
+const HIDE_DELAY_MS = 340; // lets the blur-out animation finish
 const VALID_STATES = new Set(["idle", "recording", "processing"]);
 
 // A notch-style "dynamic island" shown at the top-centre of the screen that has
