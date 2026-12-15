@@ -42,6 +42,8 @@ function CleanupSettings() {
   const { toast } = useToast();
   const useCleanupModel = useSettingsStore((settings) => settings.useCleanupModel);
   const setUseCleanupModel = useSettingsStore((settings) => settings.setUseCleanupModel);
+  const transformMode = useSettingsStore((settings) => settings.transformMode);
+  const setTransformMode = useSettingsStore((settings) => settings.setTransformMode);
 
   const handleCleanupModeChange = (mode: InferenceMode) => {
     const toastKey = CLEANUP_MODE_TOAST_KEY[mode];
@@ -55,13 +57,53 @@ function CleanupSettings() {
 
   return (
     <div className="space-y-6">
-      <DictationCleanupSettings
-        enabled={useCleanupModel}
-        onEnabledChange={setUseCleanupModel}
-        onModeChange={handleCleanupModeChange}
-      >
-        <GpuDeviceSelector purpose="intelligence" />
-      </DictationCleanupSettings>
+      <div>
+        <SectionHeader
+          title="Transformation"
+          description="How dictated text is cleaned before it is pasted."
+        />
+        <SettingsPanel>
+          <SettingsPanelRow>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["plain", "Plain", "Removes fillers (um, uh) and stutters. No model."],
+                  ["quick", "Quick", "Plain, plus spoken numbers to digits. No model. Default."],
+                  [
+                    "smart",
+                    "Smart",
+                    "Quick, plus a local model for grammar and wording. Verified, falls back to Quick.",
+                  ],
+                ] as const
+              ).map(([id, label, hint]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTransformMode(id)}
+                  aria-pressed={transformMode === id}
+                  className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                    transformMode === id
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-default/70 text-secondary hover:text-primary"
+                  }`}
+                >
+                  <div className="text-sm font-medium">{label}</div>
+                  <div className="mt-1 opacity-80">{hint}</div>
+                </button>
+              ))}
+            </div>
+          </SettingsPanelRow>
+        </SettingsPanel>
+      </div>
+      {transformMode === "smart" && (
+        <DictationCleanupSettings
+          enabled={useCleanupModel}
+          onEnabledChange={setUseCleanupModel}
+          onModeChange={handleCleanupModeChange}
+        >
+          <GpuDeviceSelector purpose="intelligence" />
+        </DictationCleanupSettings>
+      )}
       <div className="border-t border-default/70 pt-6">
         <SectionHeader
           title={t("settingsPage.prompts.title")}

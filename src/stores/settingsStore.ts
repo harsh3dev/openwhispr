@@ -1297,6 +1297,7 @@ export interface SettingsState
     PrivacySettings,
     ThemeSettings,
     ChatAgentSettings {
+  transformMode: "plain" | "quick" | "smart";
   holdKey: string;
   overlayStyle: "notch" | "bar";
   agentName: string;
@@ -1565,6 +1566,7 @@ export interface SettingsState
   setAssemblyAiStreaming: (value: boolean) => void;
   setAutoGenerateNoteTitle: (value: boolean) => void;
   setUseCleanupModel: (value: boolean) => void;
+  setTransformMode: (mode: "plain" | "quick" | "smart") => void;
   setUseDictationAgent: (value: boolean) => void;
   setCleanupModel: (value: string) => void;
   setCleanupProvider: (value: string) => void;
@@ -2053,6 +2055,12 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
 
   autoGenerateNoteTitle: readBoolean("autoGenerateNoteTitle", true),
   useCleanupModel: readBoolean("useCleanupModel", true),
+  // Fork: Plain = rules only, Quick = rules + numbers to digits (default), Smart = Quick
+  // plus the local model, checked by the verifier. Smart turns the cleanup model on.
+  transformMode: ((): "plain" | "quick" | "smart" => {
+    const mode = readString("transformMode", "quick");
+    return mode === "plain" || mode === "smart" ? mode : "quick";
+  })(),
   useDictationAgent: readBoolean("useDictationAgent", true),
   cleanupModel: readString("cleanupModel", ""),
   cleanupProvider: readString("cleanupProvider", "openai"),
@@ -2624,6 +2632,13 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
   setAssemblyAiStreaming: createBooleanSetter("assemblyAiStreaming"),
   setAutoGenerateNoteTitle: createBooleanSetter("autoGenerateNoteTitle"),
   setUseCleanupModel: createBooleanSetter("useCleanupModel"),
+  setTransformMode: (mode: "plain" | "quick" | "smart") => {
+    if (isBrowser) {
+      localStorage.setItem("transformMode", mode);
+      localStorage.setItem("useCleanupModel", String(mode === "smart"));
+    }
+    set({ transformMode: mode, useCleanupModel: mode === "smart" });
+  },
   setUseDictationAgent: createBooleanSetter("useDictationAgent"),
   setCleanupProvider: createStringSetter("cleanupProvider"),
   setCleanupModel: createStringSetter("cleanupModel"),

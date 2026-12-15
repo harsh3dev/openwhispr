@@ -95,6 +95,12 @@ export function assertPlausibleCleanupOutput(rawText: string, output: string): v
     reason = "runaway_output";
     // English only for now: the one profiled model is English only.
     message = "AI cleanup returned far more text than was dictated. The original text was kept.";
+  } else if (isAssistantReply(rawTokens, outputTokens)) {
+    reason = "assistant_reply";
+    message = "AI cleanup answered instead of cleaning. The original text was kept.";
+  } else if (hasInventedContent(rawTokens, outputTokens)) {
+    reason = "invented_content";
+    message = "AI cleanup added words that were not dictated. The original text was kept.";
   } else {
     return;
   }
@@ -108,6 +114,46 @@ export function assertPlausibleCleanupOutput(rawText: string, output: string): v
     code: "CLEANUP_OUTPUT_INVALID",
     ...(messageKey ? { messageKey } : {}),
   });
+}
+
+// Smart-mode verifier. A small model can follow an instruction hidden in the dictation
+// or add its own words; both change what the speaker said, so the raw text wins.
+const ASSISTANT_OPENERS = [
+  ["sure"],
+  ["certainly"],
+  ["here", "is"],
+  ["here", "are"],
+  ["heres"],
+  ["as", "an", "ai"],
+  ["i", "cannot"],
+  ["i", "can", "t"],
+  ["im", "sorry"],
+];
+const NEUTRAL_WORDS = new Set(
+  "a an the to of and or is are was were be been i you it we they in on at for with not will would have has had do does".split(
+    " "
+  )
+);
+const INVENTED_MIN_WORDS = 5;
+const INVENTED_MAX_RATIO = 0.35;
+
+function isAssistantReply(rawTokens: string[], outputTokens: string[]): boolean {
+  return ASSISTANT_OPENERS.some(
+    (opener) =>
+      opener.every((word, index) => outputTokens[index] === word) &&
+      !opener.every((word, index) => rawTokens[index] === word)
+  );
+}
+
+function hasInventedContent(rawTokens: string[], outputTokens: string[]): boolean {
+  const known = new Set(rawTokens);
+  const invented = outputTokens.filter(
+    (token) => !known.has(token) && !/^\d/.test(token) && !NEUTRAL_WORDS.has(token)
+  );
+  return (
+    invented.length >= INVENTED_MIN_WORDS &&
+    invented.length / outputTokens.length > INVENTED_MAX_RATIO
+  );
 }
 
 const COMBINED_TRUNCATION_MIN_SPOKEN_WORDS = 60;

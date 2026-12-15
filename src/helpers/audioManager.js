@@ -18,6 +18,7 @@ import {
 } from "../services/ai/chatRequestBody";
 import logger from "../utils/logger";
 import { assertValidCleanupOutput, isPlausibleCombinedCleanup } from "../utils/cleanupOutput";
+import { applyTransformRules, transformRulesApply } from "../utils/transformRules";
 import { isAzureOpenAIEndpoint } from "../utils/urlUtils";
 import { withSessionRefresh } from "../lib/auth";
 import {
@@ -3952,15 +3953,34 @@ class AudioManager {
     if (failure?.setupKey) this._shownCleanupSetupKey = failure.setupKey;
   }
 
+  // Fork: deterministic rules run first in every mode (Plain: fillers, stutters;
+  // Quick and Smart: plus spoken numbers to digits). Smart then adds the model.
+  applyRulesLayer(text, transcriptLanguage) {
+    if (typeof text !== "string" || !text.trim()) return text;
+    if (this.voiceAgentRequested || this.translationRequested) return text;
+    if (!transformRulesApply(transcriptLanguage, text)) return text;
+    try {
+      const mode = getSettings().transformMode;
+      return applyTransformRules(text, mode === "plain" ? "plain" : "quick");
+    } catch {
+      return text;
+    }
+  }
+
   async processTranscription(text, source, wasCancelled = neverCancelled, options = {}) {
     try {
       let scriptHandled = false;
-      const result = await this.processTranscriptionCore(text, source, wasCancelled, {
-        ...options,
-        onScriptHandled: () => {
-          scriptHandled = true;
-        },
-      });
+      const result = await this.processTranscriptionCore(
+        this.applyRulesLayer(text, options.transcriptLanguage),
+        source,
+        wasCancelled,
+        {
+          ...options,
+          onScriptHandled: () => {
+            scriptHandled = true;
+          },
+        }
+      );
       if (wasCancelled()) return result;
       return this.finalizeChineseScript(result, getSettings(), {
         afterCleanup: scriptHandled,

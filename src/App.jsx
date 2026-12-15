@@ -212,10 +212,12 @@ export default function App() {
       off?.();
     };
   }, []);
-  // In notch style on macOS the bottom pill steps aside while recording, and returns
-  // (as the logo's thinking state) while the text is processed.
+  // In notch style on macOS the bottom pill steps aside while recording and processing;
+  // the island carries both states.
   const hideBarForNotch =
-    overlayStyle === "notch" && navigator.platform.toLowerCase().includes("mac") && isRecording;
+    overlayStyle === "notch" &&
+    navigator.platform.toLowerCase().includes("mac") &&
+    (isRecording || isVisuallyProcessing);
   const islandState = isRecording ? "recording" : isVisuallyProcessing ? "processing" : "idle";
   useEffect(() => {
     window.electronAPI?.islandUpdate?.({ state: islandState });
