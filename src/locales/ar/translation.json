@@ -6109,7 +6109,10 @@
         "hyprlandUnbindDescription": "في Hyprland، يستحوذ OpenWhispr على الاختصار المحدد. سيتم فك أي ارتباط Hyprland موجود يستخدم مجموعة المفاتيح نفسها عندما يسجل OpenWhispr اختصاره.",
         "waylandXWaylandOnlyTitle": "تحتاج تطبيقات Wayland إلى اختصار في مدير النوافذ (Compositor) أو صلاحية الوصول للإدخال",
         "waylandXWaylandOnlyDescription": "على سطح مكتب Wayland هذا، لا يلتقط OpenWhispr الاختصارات إلا عندما تكون نافذة XWayland في موضع التركيز. اربط هذا الأمر في إعدادات مدير النوافذ للإملاء في أي تطبيق:",
-        "waylandInputGroupOption": "أو امنح صلاحية الوصول إلى أجهزة إدخال لوحة المفاتيح لكي تعمل اختصارات الضغط والضغط المطوّل في OpenWhispr مباشرةً (سجّل الخروج ثم ادخل مجددًا بعد التنفيذ):"
+        "waylandInputGroupOption": "أو امنح صلاحية الوصول إلى أجهزة إدخال لوحة المفاتيح لكي تعمل اختصارات الضغط والضغط المطوّل في OpenWhispr مباشرةً (سجّل الخروج ثم ادخل مجددًا بعد التنفيذ):",
+        "holdTitle": "Hold-to-talk hotkey: hold to record, release to stop",
+        "tapHoldHint": "The hotkey above toggles recording (press to start, press again to stop). On macOS, Globe, right-side modifiers and mouse buttons work best for hold.",
+        "overlayStyle": "Recording indicator"
       },
       "meetingHotkey": {
         "title": "مفتاح اختصار وضع الاجتماع",

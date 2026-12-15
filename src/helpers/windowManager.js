@@ -763,8 +763,8 @@ class WindowManager {
         return;
       }
 
-      const activationMode = this.getActivationMode();
       const currentHotkey = triggeredHotkey || this.hotkeyManager.getCurrentHotkey?.();
+      const activationMode = this.getActivationModeForHotkey(currentHotkey);
 
       if (process.platform === "linux" && activationMode === "push") {
         if (phase === "down") {
@@ -1352,6 +1352,22 @@ class WindowManager {
 
   getActivationMode() {
     return this._cachedActivationMode;
+  }
+
+  // Fork: with hold keys configured, those hotkeys are hold-to-talk and every
+  // other dictation hotkey is tap-to-toggle. Without any, the global mode applies.
+  setHoldKeys(value) {
+    const { parseHotkeyList } = require("./hotkeyList");
+    this._holdKeys = new Set(parseHotkeyList(value));
+  }
+
+  getHoldKeys() {
+    return [...(this._holdKeys || [])];
+  }
+
+  getActivationModeForHotkey(hotkey) {
+    if (!this._holdKeys || this._holdKeys.size === 0) return this.getActivationMode();
+    return hotkey && this._holdKeys.has(hotkey) ? "push" : "tap";
   }
 
   async setActivationModeCache(mode) {

@@ -2116,7 +2116,10 @@
         "hyprlandUnbindDescription": "Hyprland では、OpenWhispr が選択したショートカットを使用します。同じキーの組み合わせを使う既存の Hyprland バインドは、OpenWhispr がショートカットを登録すると解除されます。",
         "waylandXWaylandOnlyTitle": "Wayland アプリではコンポジターのショートカット設定または入力アクセスが必要です",
         "waylandXWaylandOnlyDescription": "この Wayland デスクトップでは、XWayland ウィンドウにフォーカスがある間のみショートカットを検出できます。すべてのアプリで音声入力するには、コンポジター設定に次のコマンドを割り当ててください:",
-        "waylandInputGroupOption": "または、キーボード入力デバイスへのアクセスを許可して OpenWhispr のタップ・ホールド両方のショートカットを直接有効にします（実行後に一度ログアウトして再ログインしてください）:"
+        "waylandInputGroupOption": "または、キーボード入力デバイスへのアクセスを許可して OpenWhispr のタップ・ホールド両方のショートカットを直接有効にします（実行後に一度ログアウトして再ログインしてください）:",
+        "holdTitle": "Hold-to-talk hotkey: hold to record, release to stop",
+        "tapHoldHint": "The hotkey above toggles recording (press to start, press again to stop). On macOS, Globe, right-side modifiers and mouse buttons work best for hold.",
+        "overlayStyle": "Recording indicator"
       },
       "meetingHotkey": {
         "title": "ミーティングモードホットキー",

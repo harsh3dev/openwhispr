@@ -29,6 +29,8 @@ const PERSISTED_KEYS = [
   "TRANSLATION_KEY",
   "MEETING_KEY",
   "ACTIVATION_MODE",
+  "HOLD_KEYS",
+  "OVERLAY_STYLE",
   "FLOATING_ICON_AUTO_HIDE",
   "PANEL_START_POSITION",
   "START_MINIMIZED",
@@ -503,6 +505,31 @@ class EnvironmentManager {
   getActivationMode() {
     const mode = this._getKey("ACTIVATION_MODE");
     return mode === "push" ? "push" : "tap";
+  }
+
+  // Fork: dictation hotkeys that work as hold-to-talk; every other dictation
+  // hotkey is tap-to-toggle. Comma-separated, same format as DICTATION_KEY.
+  getHoldKeys() {
+    return this._getKey("HOLD_KEYS") || "";
+  }
+
+  saveHoldKeys(keys) {
+    const value = typeof keys === "string" ? keys.slice(0, 500) : "";
+    const result = this._saveKey("HOLD_KEYS", value);
+    this.saveAllKeysToEnvFile().catch(() => {});
+    return result;
+  }
+
+  // Fork: where the recording indicator appears on macOS: "notch" or "bar".
+  getOverlayStyle() {
+    return this._getKey("OVERLAY_STYLE") === "bar" ? "bar" : "notch";
+  }
+
+  saveOverlayStyle(style) {
+    const value = style === "bar" ? "bar" : "notch";
+    const result = this._saveKey("OVERLAY_STYLE", value);
+    this.saveAllKeysToEnvFile().catch(() => {});
+    return result;
   }
 
   saveActivationMode(mode) {

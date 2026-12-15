@@ -2888,7 +2888,10 @@
         "hyprlandUnbindDescription": "On Hyprland, OpenWhispr claims the selected shortcut. Any existing Hyprland bind that uses the same key combination will be unbound when OpenWhispr registers its shortcut.",
         "waylandXWaylandOnlyTitle": "Wayland apps need a compositor shortcut or input access",
         "waylandXWaylandOnlyDescription": "On this Wayland desktop, OpenWhispr only hears shortcuts while an XWayland window has focus. Bind this command in your compositor config to dictate anywhere:",
-        "waylandInputGroupOption": "Or grant keyboard input access so OpenWhispr's own Tap and Hold shortcuts work directly (log out and back in after):"
+        "waylandInputGroupOption": "Or grant keyboard input access so OpenWhispr's own Tap and Hold shortcuts work directly (log out and back in after):",
+        "holdTitle": "Hold-to-talk hotkey: hold to record, release to stop",
+        "tapHoldHint": "The hotkey above toggles recording (press to start, press again to stop). On macOS, Globe, right-side modifiers and mouse buttons work best for hold.",
+        "overlayStyle": "Recording indicator"
       },
       "meetingHotkey": {
         "title": "Meeting Mode Hotkey",

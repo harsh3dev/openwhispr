@@ -3492,6 +3492,11 @@ declare global {
 
       // Activation mode persistence (file-based for reliable startup)
       getActivationMode?: () => Promise<"tap" | "push">;
+      getHoldKeys?: () => Promise<string>;
+      saveHoldKeys?: (keys: string) => Promise<boolean>;
+      getOverlayStyle?: () => Promise<"notch" | "bar">;
+      saveOverlayStyle?: (style: "notch" | "bar") => Promise<boolean>;
+      onOverlayStyleChanged?: (cb: (style: "notch" | "bar") => void) => () => void;
       saveActivationMode?: (mode: "tap" | "push") => Promise<void>;
 
       // Debug logging

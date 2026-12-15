@@ -2116,7 +2116,10 @@
         "hyprlandUnbindDescription": "Su Hyprland, OpenWhispr riserva la scorciatoia selezionata. Qualsiasi associazione Hyprland esistente che usa la stessa combinazione di tasti verrà rimossa quando OpenWhispr registra la sua scorciatoia.",
         "waylandXWaylandOnlyTitle": "Le app Wayland richiedono una scorciatoia del compositor o l'accesso all'input",
         "waylandXWaylandOnlyDescription": "Su questo desktop Wayland, OpenWhispr rileva le scorciatoie solo quando una finestra XWayland è attiva. Associa questo comando nella configurazione del tuo compositor per dettare ovunque:",
-        "waylandInputGroupOption": "Oppure concedi l'accesso ai dispositivi di input della tastiera affinché le scorciatoie Tocca e Tieni premuto di OpenWhispr funzionino direttamente (esci e rientra nella sessione dopo):"
+        "waylandInputGroupOption": "Oppure concedi l'accesso ai dispositivi di input della tastiera affinché le scorciatoie Tocca e Tieni premuto di OpenWhispr funzionino direttamente (esci e rientra nella sessione dopo):",
+        "holdTitle": "Hold-to-talk hotkey: hold to record, release to stop",
+        "tapHoldHint": "The hotkey above toggles recording (press to start, press again to stop). On macOS, Globe, right-side modifiers and mouse buttons work best for hold.",
+        "overlayStyle": "Recording indicator"
       },
       "meetingHotkey": {
         "title": "Scorciatoia modalità meeting",

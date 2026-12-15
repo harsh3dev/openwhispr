@@ -8,7 +8,7 @@ import { usePolicyStore } from "../../stores/policyStore";
 import { isAgentAllowed } from "../../stores/policyRules";
 import { validateHotkeyForSlot } from "../../utils/hotkeyValidation";
 import { getCachedPlatform } from "../../utils/platform";
-import { formatHotkeyLabel } from "../../utils/hotkeys";
+import { formatHotkeyLabel, parseHotkeyList, serializeHotkeyList } from "../../utils/hotkeys";
 import logger from "../../utils/logger";
 import { Info } from "../icons";
 import { Alert, AlertTitle, AlertDescription } from "../ui/alert";
@@ -46,6 +46,10 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
     setTranslationKey,
     activationMode,
     setActivationMode,
+    holdKey,
+    setHoldKey,
+    overlayStyle,
+    setOverlayStyle,
     meetingHotkeyLayoutMode,
     setMeetingHotkeyLayoutMode,
   } = useSettingsStore(
@@ -60,6 +64,10 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
       setTranslationKey: settings.setTranslationKey,
       activationMode: settings.activationMode,
       setActivationMode: settings.setActivationMode,
+      holdKey: settings.holdKey,
+      setHoldKey: settings.setHoldKey,
+      overlayStyle: settings.overlayStyle,
+      setOverlayStyle: settings.setOverlayStyle,
       meetingHotkeyLayoutMode: settings.meetingHotkeyLayoutMode,
       setMeetingHotkeyLayoutMode: settings.setMeetingHotkeyLayoutMode,
     }))
@@ -73,6 +81,23 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
     showErrorToast: true,
     showAlert: showAlertDialog,
   });
+
+  // Fork: separate tap-to-toggle and hold-to-talk hotkeys. Both live in the one
+  // dictation hotkey list; `holdKey` marks which of them are hold-to-talk.
+  const holdKeyList = parseHotkeyList(holdKey);
+  const tapKeyList = parseHotkeyList(dictationKey).filter((key) => !holdKeyList.includes(key));
+  const commitTapKeys = async (list: string) =>
+    registerHotkey(serializeHotkeyList([...parseHotkeyList(list), ...holdKeyList]));
+  const commitHoldKeys = async (list: string) => {
+    const nextHold = parseHotkeyList(list);
+    const union = serializeHotkeyList([...tapKeyList, ...nextHold]);
+    if (!union) return false;
+    await setHoldKey(serializeHotkeyList(nextHold));
+    const ok = await registerHotkey(union);
+    if (!ok) await setHoldKey(serializeHotkeyList(holdKeyList));
+    return ok;
+  };
+  const isMac = getCachedPlatform() === "darwin";
 
   const { registerHotkey: registerMeetingHotkey, isRegistering: isMeetingHotkeyRegistering } =
     useHotkeyRegistration({
@@ -215,12 +240,12 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
           <SettingsPanelRow>
             <HotkeyListInput
               ariaLabel={t("settingsPage.general.hotkey.title")}
-              value={dictationKey}
-              onChange={(list) => registerHotkey(list)}
+              value={serializeHotkeyList(tapKeyList)}
+              onChange={(list) => commitTapKeys(list)}
               validate={validateDictationHotkey}
               disabled={isHotkeyRegistering}
               maxHotkeys={isUsingNativeShortcut ? 1 : undefined}
-              required
+              required={holdKeyList.length === 0}
               footerEnd={
                 effectiveDefaultHotkey &&
                 dictationKey &&
@@ -243,49 +268,95 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
             />
           </SettingsPanelRow>
 
-          {(!isUsingNativeShortcut || getCachedPlatform() === "linux") && (
+          <SettingsPanelRow>
+            <p className="mb-2 text-xs text-secondary/80">
+              {t("settingsPage.general.hotkey.holdTitle", {
+                defaultValue: "Hold-to-talk hotkey: hold to record, release to stop",
+              })}
+            </p>
+            <HotkeyListInput
+              ariaLabel="Hold-to-talk hotkey"
+              value={serializeHotkeyList(holdKeyList)}
+              onChange={(list) => commitHoldKeys(list)}
+              validate={validateDictationHotkey}
+              disabled={isHotkeyRegistering}
+            />
+            <p className="mt-2 text-xs text-secondary">
+              {t("settingsPage.general.hotkey.tapHoldHint", {
+                defaultValue:
+                  "The hotkey above toggles recording (press to start, press again to stop). On macOS, Globe, right-side modifiers and mouse buttons work best for hold.",
+              })}
+            </p>
+          </SettingsPanelRow>
+
+          {isMac && (
             <SettingsPanelRow>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-xs text-secondary/80">
-                  {t("settingsPage.general.hotkey.activationMode")}
+                  {t("settingsPage.general.hotkey.overlayStyle", {
+                    defaultValue: "Recording indicator",
+                  })}
                 </span>
-                <ActivationModeSelector
-                  value={activationMode}
-                  // Main may be running a session-only mode; selecting it
-                  // again must not save it over the user's saved mode.
-                  onChange={(mode) => {
-                    if (mode !== activationMode) setActivationMode(mode);
-                  }}
-                  pushDisabledReason={pushToTalkUnavailableReason ?? undefined}
-                />
+                <Select
+                  value={overlayStyle}
+                  onValueChange={(value) => void setOverlayStyle(value as "notch" | "bar")}
+                >
+                  <SelectTrigger className="w-44">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="notch">Notch (top)</SelectItem>
+                    <SelectItem value="bar">Bottom bar</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              {activationMode === "push" && gnomeHoldReleaseKey && (
-                <p className="mt-2 text-xs text-secondary">
-                  <BidiInterpolatedText
-                    text={t("settingsPage.general.hotkey.gnomeHoldReleaseHint", {
-                      key: BIDI_VALUE_TOKEN,
-                    })}
-                    value={formatHotkeyLabel(gnomeHoldReleaseKey)}
-                  />
-                </p>
-              )}
-              {/* Denied input access gets the setup box below instead. */}
-              {pushToTalkUnavailableReason && !linuxInputAccessDenied && (
-                <p className="mt-2 text-xs text-secondary">{pushToTalkUnavailableReason}</p>
-              )}
-              {getCachedPlatform() === "linux" && waylandXWaylandOnly && (
-                <WaylandShortcutSetupInfo command={compositorBindCommand} />
-              )}
-              {getCachedPlatform() === "linux" &&
-                !waylandXWaylandOnly &&
-                (activationMode === "push" || linuxInputAccessDenied) && (
-                  <LinuxPttSetupInfo isAvailable={!linuxInputAccessDenied && linuxPttAvailable} />
-                )}
-              {activationMode === "push" && gnomeHoldInputAccessDenied && (
-                <LinuxPttSetupInfo isAvailable={false} releaseOrder />
-              )}
             </SettingsPanelRow>
           )}
+
+          {holdKeyList.length === 0 &&
+            (!isUsingNativeShortcut || getCachedPlatform() === "linux") && (
+              <SettingsPanelRow>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs text-secondary/80">
+                    {t("settingsPage.general.hotkey.activationMode")}
+                  </span>
+                  <ActivationModeSelector
+                    value={activationMode}
+                    // Main may be running a session-only mode; selecting it
+                    // again must not save it over the user's saved mode.
+                    onChange={(mode) => {
+                      if (mode !== activationMode) setActivationMode(mode);
+                    }}
+                    pushDisabledReason={pushToTalkUnavailableReason ?? undefined}
+                  />
+                </div>
+                {activationMode === "push" && gnomeHoldReleaseKey && (
+                  <p className="mt-2 text-xs text-secondary">
+                    <BidiInterpolatedText
+                      text={t("settingsPage.general.hotkey.gnomeHoldReleaseHint", {
+                        key: BIDI_VALUE_TOKEN,
+                      })}
+                      value={formatHotkeyLabel(gnomeHoldReleaseKey)}
+                    />
+                  </p>
+                )}
+                {/* Denied input access gets the setup box below instead. */}
+                {pushToTalkUnavailableReason && !linuxInputAccessDenied && (
+                  <p className="mt-2 text-xs text-secondary">{pushToTalkUnavailableReason}</p>
+                )}
+                {getCachedPlatform() === "linux" && waylandXWaylandOnly && (
+                  <WaylandShortcutSetupInfo command={compositorBindCommand} />
+                )}
+                {getCachedPlatform() === "linux" &&
+                  !waylandXWaylandOnly &&
+                  (activationMode === "push" || linuxInputAccessDenied) && (
+                    <LinuxPttSetupInfo isAvailable={!linuxInputAccessDenied && linuxPttAvailable} />
+                  )}
+                {activationMode === "push" && gnomeHoldInputAccessDenied && (
+                  <LinuxPttSetupInfo isAvailable={false} releaseOrder />
+                )}
+              </SettingsPanelRow>
+            )}
         </SettingsPanel>
       </div>
 

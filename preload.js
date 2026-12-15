@@ -833,6 +833,15 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
   // Activation mode persistence (file-based for reliable startup)
   getActivationMode: () => ipcRenderer.invoke("get-activation-mode"),
+  getHoldKeys: () => ipcRenderer.invoke("get-hold-keys"),
+  saveHoldKeys: (keys) => ipcRenderer.invoke("save-hold-keys", keys),
+  getOverlayStyle: () => ipcRenderer.invoke("get-overlay-style"),
+  saveOverlayStyle: (style) => ipcRenderer.invoke("save-overlay-style", style),
+  onOverlayStyleChanged: (cb) => {
+    const handler = (_e, style) => cb(style);
+    ipcRenderer.on("overlay-style-changed", handler);
+    return () => ipcRenderer.removeListener("overlay-style-changed", handler);
+  },
   saveActivationMode: (mode) => ipcRenderer.invoke("save-activation-mode", mode),
 
   saveAllKeysToEnv: () => ipcRenderer.invoke("save-all-keys-to-env"),

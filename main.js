@@ -310,6 +310,7 @@ process.on("unhandledRejection", (reason, promise) => {
 const EnvironmentManager = require("./src/helpers/environment");
 const WindowManager = require("./src/helpers/windowManager");
 const IslandWindow = require("./src/helpers/island/islandWindow");
+let islandWindow = null;
 const DatabaseManager = require("./src/helpers/database");
 const ClipboardManager = require("./src/helpers/clipboard");
 const WhisperManager = require("./src/helpers/whisper");
@@ -524,7 +525,9 @@ function initializeCoreManagers() {
   debugLogger.refreshLogLevel();
 
   windowManager = new WindowManager();
-  new IslandWindow().install();
+  islandWindow = new IslandWindow();
+  islandWindow.setEnabled(environmentManager.getOverlayStyle() === "notch");
+  islandWindow.install();
   hotkeyManager = windowManager.hotkeyManager;
   databaseManager = new DatabaseManager();
   // Restore the last validated account scope before any window, IPC handler,
@@ -1647,8 +1650,30 @@ async function startApp() {
   applyOpenWhisprOriginHeader(session.defaultSession);
 
   await windowManager.setActivationModeCache(environmentManager.getActivationMode());
+  windowManager.setHoldKeys(environmentManager.getHoldKeys());
   windowManager.setFloatingIconAutoHide(environmentManager.getFloatingIconAutoHide());
   windowManager.setPanelStartPosition(environmentManager.getPanelStartPosition());
+
+  // Fork: per-hotkey hold keys and overlay style (notch or bottom bar).
+  ipcMain.handle("get-hold-keys", () => environmentManager.getHoldKeys());
+  ipcMain.handle("save-hold-keys", (_event, keys) => {
+    if (typeof keys !== "string" || keys.length > 500) return false;
+    windowManager.setHoldKeys(keys);
+    environmentManager.saveHoldKeys(keys);
+    return true;
+  });
+  ipcMain.handle("get-overlay-style", () => environmentManager.getOverlayStyle());
+  ipcMain.handle("save-overlay-style", (_event, style) => {
+    if (style !== "notch" && style !== "bar") return false;
+    environmentManager.saveOverlayStyle(style);
+    islandWindow.setEnabled(style === "notch");
+    for (const browserWindow of BrowserWindow.getAllWindows()) {
+      if (!browserWindow.isDestroyed()) {
+        browserWindow.webContents.send("overlay-style-changed", style);
+      }
+    }
+    return true;
+  });
 
   let activationModeChangeQueue = Promise.resolve();
   ipcMain.on("activation-mode-changed", (_event, mode) => {
@@ -1998,7 +2023,8 @@ async function startApp() {
         if (mainWindowLive && windowManager.isDictationProcessing()) {
           debugLogger?.debug("[Globe] Ignored — dictation processing");
         } else if (mainWindowLive) {
-          const activationMode = windowManager.getActivationMode();
+          const globeKey = hotkeyManager.getSlotHotkeys("dictation").find(isGlobeLikeHotkey);
+          const activationMode = windowManager.getActivationModeForHotkey(globeKey);
           if (activationMode === "push") {
             const now = Date.now();
             if (now - globeLastStopTime < POST_STOP_COOLDOWN_MS) {
@@ -2054,7 +2080,8 @@ async function startApp() {
       }
 
       if (hotkeyManager.getSlotHotkeys("dictation").some(isGlobeLikeHotkey)) {
-        const activationMode = windowManager.getActivationMode();
+        const globeKey = hotkeyManager.getSlotHotkeys("dictation").find(isGlobeLikeHotkey);
+        const activationMode = windowManager.getActivationModeForHotkey(globeKey);
         if (activationMode === "push") {
           if (globeKeyDownTime === 0 && !globeKeyIsRecording) {
             // The press was ignored (dictation was processing); releasing it
@@ -2127,7 +2154,7 @@ async function startApp() {
       if (!isLiveWindow(windowManager.mainWindow)) return;
       if (windowManager.isDictationProcessing()) return;
 
-      const activationMode = windowManager.getActivationMode();
+      const activationMode = windowManager.getActivationModeForHotkey(modifier);
       if (activationMode === "push") {
         if (rightModActiveKey && rightModActiveKey !== modifier) return;
         const now = Date.now();
@@ -2155,7 +2182,7 @@ async function startApp() {
       if (hotkeyManager.slotHasHotkey("dictation", modifier)) {
         if (!isLiveWindow(windowManager.mainWindow)) return;
 
-        const activationMode = windowManager.getActivationMode();
+        const activationMode = windowManager.getActivationModeForHotkey(modifier);
         if (activationMode === "push" && (!rightModActiveKey || rightModActiveKey === modifier)) {
           if (rightModDownTime === 0 && !rightModIsRecording) {
             // The press was ignored (dictation was processing); releasing it
@@ -2217,7 +2244,7 @@ async function startApp() {
       if (!isLiveWindow(windowManager.mainWindow)) return;
       if (windowManager.isDictationProcessing()) return;
 
-      const activationMode = windowManager.getActivationMode();
+      const activationMode = windowManager.getActivationModeForHotkey(button);
 
       if (activationMode === "push") {
         if (mouseButtonActiveButton && mouseButtonActiveButton !== button) return;
@@ -2249,7 +2276,7 @@ async function startApp() {
       if (!hotkeyManager.slotHasHotkey("dictation", button)) return;
       if (!isLiveWindow(windowManager.mainWindow)) return;
 
-      const activationMode = windowManager.getActivationMode();
+      const activationMode = windowManager.getActivationModeForHotkey(button);
       if (
         activationMode === "push" &&
         (!mouseButtonActiveButton || mouseButtonActiveButton === button)

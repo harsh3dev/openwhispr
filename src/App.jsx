@@ -200,6 +200,23 @@ export default function App() {
 
   // Notch island (macOS main process ignores this elsewhere): mirror dictation
   // state and the live input level so the island is visible whenever we record.
+  const [overlayStyle, setOverlayStyleState] = useState("notch");
+  useEffect(() => {
+    let alive = true;
+    window.electronAPI?.getOverlayStyle?.().then((style) => {
+      if (alive && (style === "notch" || style === "bar")) setOverlayStyleState(style);
+    });
+    const off = window.electronAPI?.onOverlayStyleChanged?.((style) => setOverlayStyleState(style));
+    return () => {
+      alive = false;
+      off?.();
+    };
+  }, []);
+  // In notch style on macOS the bottom pill steps aside while dictating.
+  const hideBarForNotch =
+    overlayStyle === "notch" &&
+    navigator.platform.toLowerCase().includes("mac") &&
+    (isRecording || isVisuallyProcessing);
   const islandState = isRecording ? "recording" : isVisuallyProcessing ? "processing" : "idle";
   useEffect(() => {
     window.electronAPI?.islandUpdate?.({ state: islandState });
@@ -567,6 +584,7 @@ export default function App() {
               integratedWithPanel={liveTranscript.open}
               liquidFused={cancelSkinActive}
               showExpandChevron={canReopenLiveTranscript && isHovered}
+              style={hideBarForNotch ? { opacity: 0 } : undefined}
               getAudioLevel={getAudioLevel}
               isDragging={isDragging}
               horizontalDirection={voiceHorizontalDirection}

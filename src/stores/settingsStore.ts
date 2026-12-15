@@ -1297,6 +1297,8 @@ export interface SettingsState
     PrivacySettings,
     ThemeSettings,
     ChatAgentSettings {
+  holdKey: string;
+  overlayStyle: "notch" | "bar";
   agentName: string;
   /** Derived only: preserve a denied blank instead of inheriting a different saved model. */
   policyBlockedLocalScopes?: readonly (TranscriptionPolicyContext | InferenceScope)[];
@@ -1643,6 +1645,8 @@ export interface SettingsState
   setOnboardingUseCaseNote: (note: string) => void;
   setSpokenLanguages: (languages: string[]) => void;
   setActivationMode: (mode: "tap" | "push") => void;
+  setHoldKey: (keys: string) => Promise<boolean>;
+  setOverlayStyle: (style: "notch" | "bar") => Promise<boolean>;
 
   setPreferBuiltInMic: (value: boolean) => void;
   setMicrophoneSelectionMode: (mode: MicrophoneSelectionMode) => void;
@@ -2113,6 +2117,10 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
     : "full-width") as "side-panel" | "full-width",
   activationMode: (readString("activationMode", "tap") === "push" ? "push" : "tap") as
     "tap" | "push",
+  // Fork: hold-to-talk hotkeys (comma list; main process is the source of truth)
+  // and where the recording indicator shows on macOS.
+  holdKey: "",
+  overlayStyle: "notch" as "notch" | "bar",
 
   microphoneSelectionMode: (() => {
     const mode = readString("microphoneSelectionMode", "system");
@@ -2881,6 +2889,18 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
   setSpokenLanguages: (languages: string[]) => {
     if (isBrowser) localStorage.setItem("spokenLanguages", JSON.stringify(languages));
     set({ spokenLanguages: languages });
+  },
+
+  setHoldKey: async (keys: string) => {
+    const ok = (await window.electronAPI?.saveHoldKeys?.(keys)) ?? false;
+    if (ok) set({ holdKey: keys });
+    return ok;
+  },
+
+  setOverlayStyle: async (style: "notch" | "bar") => {
+    const ok = (await window.electronAPI?.saveOverlayStyle?.(style)) ?? false;
+    if (ok) set({ overlayStyle: style });
+    return ok;
   },
 
   setActivationMode: (mode: "tap" | "push") => {
@@ -5130,6 +5150,17 @@ export async function initializeSettings(): Promise<void> {
       { error: (err as Error).message },
       "settings"
     );
+  }
+
+  try {
+    const holdKey = await window.electronAPI?.getHoldKeys?.();
+    if (typeof holdKey === "string") useSettingsStore.setState({ holdKey });
+    const overlayStyle = await window.electronAPI?.getOverlayStyle?.();
+    if (overlayStyle === "notch" || overlayStyle === "bar") {
+      useSettingsStore.setState({ overlayStyle });
+    }
+  } catch (err) {
+    logger.warn("Failed to sync hold keys", { error: (err as Error).message }, "settings");
   }
 
   try {

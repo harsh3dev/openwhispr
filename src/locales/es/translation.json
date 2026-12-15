@@ -2168,7 +2168,10 @@
         "hyprlandUnbindDescription": "En Hyprland, OpenWhispr reserva el atajo seleccionado. Cualquier atajo existente de Hyprland que use la misma combinación de teclas se desvinculará cuando OpenWhispr registre su atajo.",
         "waylandXWaylandOnlyTitle": "Las aplicaciones Wayland necesitan un atajo del compositor o acceso de entrada",
         "waylandXWaylandOnlyDescription": "En este escritorio Wayland, OpenWhispr solo detecta los atajos mientras una ventana XWayland tiene el foco. Asigna este comando en la configuración de tu compositor para dictar en cualquier aplicación:",
-        "waylandInputGroupOption": "O concede acceso a los dispositivos de entrada del teclado para que los atajos de pulsar y mantener de OpenWhispr funcionen directamente (cierra sesión y vuelve a entrar después):"
+        "waylandInputGroupOption": "O concede acceso a los dispositivos de entrada del teclado para que los atajos de pulsar y mantener de OpenWhispr funcionen directamente (cierra sesión y vuelve a entrar después):",
+        "holdTitle": "Hold-to-talk hotkey: hold to record, release to stop",
+        "tapHoldHint": "The hotkey above toggles recording (press to start, press again to stop). On macOS, Globe, right-side modifiers and mouse buttons work best for hold.",
+        "overlayStyle": "Recording indicator"
       },
       "meetingHotkey": {
         "title": "Atajo modo reunión",

@@ -14,7 +14,14 @@ class IslandWindow {
     this.state = "idle";
     this.hideTimer = null;
     this.ready = false;
+    this.enabled = true;
     this._onUpdate = this._onUpdate.bind(this);
+  }
+
+  // The notch island is one of two indicator styles ("notch" or bottom "bar").
+  setEnabled(enabled) {
+    this.enabled = Boolean(enabled);
+    if (!this.enabled && this.state !== "idle") this._setState("idle");
   }
 
   install() {
@@ -33,6 +40,7 @@ class IslandWindow {
     // Untrusted renderer input: accept only a known state and a finite level.
     if (!payload || typeof payload !== "object") return;
     const { state, level } = payload;
+    if (!this.enabled) return;
     if (typeof state === "string" && VALID_STATES.has(state) && state !== this.state) {
       this._setState(state);
     }
