@@ -25,6 +25,8 @@ export function useSignInCloudNudge(
   );
 
   useEffect(() => {
+    // Fork: sign-in is removed, so there is never a post-sign-in nudge.
+    if (typeof window !== "undefined") return;
     const promptedAt = localStorage.getItem(SIGN_IN_PROMPTED_AT_KEY);
     if (promptedAt === null) return;
     const decision = decideSignInCloudNudge({

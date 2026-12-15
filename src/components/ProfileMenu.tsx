@@ -41,6 +41,10 @@ export default function ProfileMenu({
 
   // Signed out there is nothing to choose between: Profile is where sign-in lives.
   if (!isSignedIn || !user) {
+    // Fork: no sign-in entry point.
+    return <span aria-hidden="true" className="hidden" />;
+  }
+  if (!isSignedIn || !user) {
     return (
       <button
         type="button"

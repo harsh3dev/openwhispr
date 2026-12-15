@@ -32,7 +32,7 @@
   const ctx = canvas.getContext("2d");
   const dpr = window.devicePixelRatio || 1;
   const STRIP = 26;                 // px of waveform area (below the notch, if any)
-  const BARS = 28, GAP = 3, BAR_W = 3;
+  const BARS = 26, GAP = 4, BAR_W = 4;
   let W = 0;
   function resize() {
     W = canvas.clientWidth;
@@ -63,7 +63,10 @@
     env += (gated - env) * (gated > env ? 0.55 : 0.18);
     tick++;
     if (tick % 3 === 0) {                       // ~20 samples per second
-      hist.shift(); hist.push(state === "processing" ? 0 : env);
+      // Each dot gets its own height variation while speaking, so the row reads as
+      // a voice rather than a smooth envelope; silence stays perfectly flat.
+      const jitter = 0.55 + 0.45 * Math.random();
+      hist.shift(); hist.push(state === "processing" ? 0 : env * jitter);
     }
     ctx.clearRect(0, 0, W, STRIP);
     const total = BARS * BAR_W + (BARS - 1) * GAP;
@@ -90,7 +93,7 @@
       }
       const v = hist[i];
       const edge = 0.45 + 0.55 * Math.sin(Math.PI * (i + 0.5) / BARS); // taper ends
-      const h = Math.max(2, v * STRIP * 0.85 * edge);
+      const h = Math.max(3, Math.min(STRIP - 4, v * STRIP * 1.15 * edge));
       ctx.globalAlpha = v < 0.02 ? 0.28 : 0.55 + 0.45 * Math.min(1, v * 1.5);
       ctx.beginPath();
       ctx.roundRect(x, mid - h / 2, BAR_W, h, BAR_W / 2);

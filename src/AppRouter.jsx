@@ -32,6 +32,14 @@ const isOnboardingInProgress = () =>
   localStorage.getItem(ONBOARDING_SESSION_KEY) !== null;
 
 const ControlPanel = React.lazy(() => import("./components/ControlPanel.tsx"));
+// Fork: there is no sign-in. Everyone is a guest, so no login screen or prompt appears.
+try {
+  localStorage.setItem("authenticationSkipped", "true");
+  localStorage.setItem("skipAuth", "true");
+} catch {
+  // storage unavailable
+}
+
 const OnboardingFlow = React.lazy(() => import("./components/OnboardingFlow.tsx"));
 const AgentWindow = React.lazy(() => import("./components/agent/AgentWindow.tsx"));
 

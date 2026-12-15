@@ -99,18 +99,15 @@ export function buildSettingsNav({
               { id: "workspaceTeamspaces", group: "workspace" },
             ] as const)
           : []),
-        { id: "plansBilling", group: "workspace" },
         ...(hasWorkspace && canManageSettings
           ? [{ id: "workspaceDeveloper", group: "workspace" } as const]
           : []),
       ];
 
   return [
-    { id: "account", group: "account" },
     { id: "general", group: "account" },
     { id: "toneStyle", group: "account" },
     { id: "hotkeys", group: "account" },
-    ...(isSignedIn ? [] : [{ id: "plansBilling", group: "account" } as const]),
     ...workspace,
     { id: "speechToText", group: "aiModels" },
     { id: "llms", group: "aiModels" },
@@ -132,9 +129,9 @@ export function resolveSettingsSection(
   requested: string | undefined,
   available: SettingsNavEntry[]
 ): SettingsSectionType {
-  if (!requested) return "account";
+  if (!requested) return "general";
   if (isPlansBillingTarget(requested)) {
-    return available.some((entry) => entry.id === "plansBilling") ? "plansBilling" : "account";
+    return available.some((entry) => entry.id === "plansBilling") ? "plansBilling" : "general";
   }
   const section = SECTION_ALIASES[requested] ?? requested;
   if (available.some((entry) => entry.id === section)) return section as SettingsSectionType;
@@ -146,7 +143,7 @@ export function resolveSettingsSection(
   ) {
     return "workspaceGeneral";
   }
-  return "account";
+  return "general";
 }
 
 export type WorkspacePlanSection = `plansBilling:workspace:${string}`;

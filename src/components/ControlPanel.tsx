@@ -174,7 +174,9 @@ export default function ControlPanel({
   const history = useTranscriptions();
   const [isLoading, setIsLoading] = useState(true);
   const openSettings = useStore(settingsNavigation, (state) => state.openSettings);
-  const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
+  // Fork: plans and upgrade prompts are removed.
+  const showUpgradePrompt = false;
+  const setShowUpgradePrompt = (_open: boolean) => {};
   const [showPostMigration, setShowPostMigration] = useState(false);
   const [postMigrationChecked, setPostMigrationChecked] = useState(platform !== "darwin");
   useModalGate("postMigrationPending", !postMigrationChecked);
@@ -315,7 +317,6 @@ export default function ControlPanel({
     () => openSettings("transcription"),
     [openSettings]
   );
-  useSignInCloudNudge(isSignedIn, openTranscriptionSettings);
   const [audioTestLink, setAudioTestLink] = useState<EnterpriseAudioTestLink | null>(null);
   useEffect(() => {
     const claim = (): void => {
