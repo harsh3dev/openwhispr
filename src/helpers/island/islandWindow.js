@@ -1,8 +1,10 @@
 const path = require("path");
 const { BrowserWindow, ipcMain, screen } = require("electron");
 
-const ISLAND_WIDTH = 300;
-const ISLAND_HEIGHT = 40;
+const ISLAND_WIDTH = 240;
+const STRIP_HEIGHT = 26; // waveform area below the notch
+const FLAT_HEIGHT = 30;
+let ISLAND_HEIGHT = 40;
 const HIDE_DELAY_MS = 320; // lets the blur-out animation finish
 const VALID_STATES = new Set(["idle", "recording", "processing"]);
 
@@ -64,6 +66,8 @@ class IslandWindow {
       skipTaskbar: true,
       show: false,
       type: "panel",
+      // Lets the window sit over the menu bar / notch instead of below it.
+      enableLargerThanScreen: true,
       backgroundColor: "#00000000",
       webPreferences: {
         preload: path.join(__dirname, "islandPreload.js"),
@@ -83,6 +87,7 @@ class IslandWindow {
     this.win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     this.win.webContents.once("did-finish-load", () => {
       this.ready = true;
+      if (this.layout) this.win?.webContents.send("island-layout", this.layout);
       if (this.state !== "idle") this.win?.webContents.send("island-state", this.state);
     });
     this.win.loadFile(path.join(__dirname, "island.html"));
@@ -96,13 +101,19 @@ class IslandWindow {
   _place() {
     const point = screen.getCursorScreenPoint();
     const display = screen.getDisplayNearestPoint(point);
-    const { x, y, width } = display.bounds; // bounds, not workArea: sits over the notch
+    const { x, y, width } = display.bounds;
+    // The menu bar is as tall as the notch on notched Macs (about 32-38 pt).
+    const topInset = Math.max(0, (display.workArea?.y ?? y) - y);
+    const notch = topInset >= 30;
+    ISLAND_HEIGHT = notch ? topInset + STRIP_HEIGHT : FLAT_HEIGHT;
     this.win.setBounds({
       x: Math.round(x + (width - ISLAND_WIDTH) / 2),
-      y,
+      y: notch ? y : (display.workArea?.y ?? y) + 6,
       width: ISLAND_WIDTH,
       height: ISLAND_HEIGHT,
     });
+    if (this.ready) this.win.webContents.send("island-layout", { notch });
+    this.layout = { notch };
   }
 
   _setState(state) {

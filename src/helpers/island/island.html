@@ -5,72 +5,80 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
 <style>
   html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
-  #wrap { position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-start; }
   #island {
-    width: 100%; height: 100%; box-sizing: border-box;
-    background: #000; border-radius: 0 0 22px 22px;
-    box-shadow: 0 0 22px rgba(45, 212, 191, 0.28), 0 0 44px rgba(56, 189, 248, 0.16);
-    opacity: 0; filter: blur(16px); transform: scaleX(0.55) scaleY(0.7); transform-origin: top center;
-    transition: opacity 240ms ease, filter 240ms ease, transform 280ms cubic-bezier(.2,.8,.2,1);
+    position: absolute; inset: 0; background: #000;
+    border-radius: 0 0 20px 20px;
+    opacity: 0; filter: blur(8px); transform: scale(0.82, 0.6); transform-origin: top center;
+    transition: opacity 200ms ease, filter 200ms ease, transform 240ms cubic-bezier(.2,.8,.2,1);
   }
+  #island.flat { border-radius: 16px; }
   #island.on { opacity: 1; filter: blur(0); transform: none; }
-  canvas { width: 100%; height: 100%; display: block; }
+  canvas { position: absolute; left: 0; bottom: 0; width: 100%; display: block; }
 </style>
 </head>
 <body>
-<div id="wrap"><div id="island"><canvas id="c"></canvas></div></div>
+<div id="island"><canvas id="c"></canvas></div>
 <script>
 (() => {
   const island = document.getElementById("island");
   const canvas = document.getElementById("c");
   const ctx = canvas.getContext("2d");
   const dpr = window.devicePixelRatio || 1;
-  let W = 0, H = 0;
+  const STRIP = 26;                 // px of waveform area (below the notch, if any)
+  const BARS = 28, GAP = 3, BAR_W = 3;
+  let W = 0;
   function resize() {
-    W = canvas.clientWidth; H = canvas.clientHeight;
-    canvas.width = W * dpr; canvas.height = H * dpr;
+    W = canvas.clientWidth;
+    canvas.style.height = STRIP + "px";
+    canvas.width = W * dpr; canvas.height = STRIP * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   resize(); window.addEventListener("resize", resize);
 
-  let state = "idle";     // idle | recording | processing
-  let level = 0, smooth = 0, t = 0;
+  let state = "idle", level = 0, env = 0, tick = 0, t = 0;
+  const hist = new Array(BARS).fill(0);
 
+  window.island.onLayout((l) => {
+    island.classList.toggle("flat", !l.notch);
+    resize();
+  });
   window.island.onState((s) => {
     state = s;
     if (s === "idle") island.classList.remove("on");
-    else island.classList.add("on");
+    else { island.classList.add("on"); }
   });
-  window.island.onLevel((l) => { level = Math.max(0, Math.min(1, Number(l) || 0)); });
-
-  function wave(phase, amp, freq, alpha, c1, c2) {
-    const g = ctx.createLinearGradient(0, 0, W, 0);
-    g.addColorStop(0, c1); g.addColorStop(1, c2);
-    ctx.strokeStyle = g; ctx.globalAlpha = alpha; ctx.lineWidth = 2;
-    ctx.shadowColor = c2; ctx.shadowBlur = 10;
-    ctx.beginPath();
-    const mid = H * 0.52;
-    for (let x = 0; x <= W; x += 3) {
-      const edge = Math.sin(Math.PI * (x / W));            // taper at both ends
-      const y = mid + Math.sin(x * freq + phase) * amp * edge
-                    + Math.sin(x * freq * 0.47 - phase * 1.3) * amp * 0.5 * edge;
-      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }
+  window.island.onLevel((v) => { level = Math.max(0, Math.min(1, Number(v) || 0)); });
 
   function frame() {
-    t += 0.035;
-    ctx.clearRect(0, 0, W, H);
-    // Never go flat: the island keeps a gentle idle ripple even in silence.
-    const target = state === "processing" ? 0.35 + 0.1 * Math.sin(t * 2) : Math.max(0.08, Math.min(1, level * 3.2));
-    smooth += (target - smooth) * 0.2;
-    const amp = 3 + smooth * (H * 0.3);
-    const speed = state === "processing" ? 1.6 : 1;
-    wave(t * 2.2 * speed, amp, 0.045, 0.95, "#2dd4bf", "#38bdf8");
-    wave(t * 1.5 * speed + 1.7, amp * 0.75, 0.06, 0.55, "#38bdf8", "#2dd4bf");
-    wave(t * 1.1 * speed + 3.1, amp * 0.5, 0.032, 0.3, "#2dd4bf", "#7dd3fc");
-    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    t += 1 / 60;
+    // Fast attack, slower release; a noise gate keeps silence perfectly still.
+    const gated = level < 0.012 ? 0 : Math.min(1, (level - 0.012) * 7);
+    env += (gated - env) * (gated > env ? 0.55 : 0.18);
+    tick++;
+    if (tick % 3 === 0) {                       // ~20 samples per second
+      let v = env;
+      if (state === "processing") v = 0.25 + 0.2 * Math.sin(t * 5);   // gentle pulse
+      hist.shift(); hist.push(v);
+    }
+    ctx.clearRect(0, 0, W, STRIP);
+    const total = BARS * BAR_W + (BARS - 1) * GAP;
+    const x0 = (W - total) / 2;
+    const mid = STRIP / 2;
+    const g = ctx.createLinearGradient(x0, 0, x0 + total, 0);
+    g.addColorStop(0, "rgba(94,234,212,0.85)"); g.addColorStop(1, "rgba(125,211,252,0.85)");
+    for (let i = 0; i < BARS; i++) {
+      const v = hist[i];
+      const edge = 0.45 + 0.55 * Math.sin(Math.PI * (i + 0.5) / BARS); // taper ends
+      const h = Math.max(2, v * STRIP * 0.85 * edge);
+      ctx.globalAlpha = v < 0.02 ? 0.28 : 0.55 + 0.45 * Math.min(1, v * 1.5);
+      ctx.fillStyle = g;
+      const x = x0 + i * (BAR_W + GAP);
+      const r = BAR_W / 2;
+      ctx.beginPath();
+      ctx.roundRect(x, mid - h / 2, BAR_W, h, r);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
