@@ -22,11 +22,11 @@ export const LISTENING_ENTRANCE_TIMING = Object.freeze({
   // A brief beat that lets the start frame commit cleanly before the pill
   // expands; BASE and RECORDING share one native box (windowConfig.js), so
   // keeping this short prevents the pill from feeling stuck closed on start.
-  thinkingMs: 40,
+  thinkingMs: 1,
   expansionMs: 200,
   // Brief settle after expansion so the waveform reveal reads cleanly without
   // making the expanded pill sit blank.
-  waveformDelayMs: 20,
+  waveformDelayMs: 1,
 });
 
 // The pill's morph between the two VOICE_PILL_FOOTPRINT boxes. The cancel

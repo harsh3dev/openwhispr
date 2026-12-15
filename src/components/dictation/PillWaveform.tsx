@@ -96,7 +96,9 @@ export function PillWaveform({ getLevel, active, className }: PillWaveformProps)
       const dtSec = lastNow === 0 ? 1 / 60 : Math.min(0.25, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
 
-      const current = getLevel();
+      // While recording, a missing level (suspended context, device change) reads as
+      // silence so the bars keep moving instead of resting as dim placeholders.
+      const current = getLevel() ?? 0;
       if (current !== null) {
         pendingPeak = pendingPeak === null ? current : Math.max(pendingPeak, current);
       }

@@ -2097,7 +2097,7 @@ class WindowManager {
     this._onboardingActive = false;
     if (!this._floatingIconAutoHide) this.showDictationPanel({ reposition: true });
     this.requestCancelShortcutApproval();
-    this.agentWindow?.prewarm();
+    // Fork: agent window is not pre-warmed (saves a hidden renderer).
     return true;
   }
 

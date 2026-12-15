@@ -91,6 +91,34 @@ class ParakeetManager {
     this.backgroundUpgradeProcess = null;
     this.isInitialized = false;
     this.serverManager = new ParakeetServerManager();
+    this._lastUsedAt = Date.now();
+    this._activeOps = 0;
+    this._idleTimer = null;
+  }
+
+  // Fork: free the speech server's memory (~0.5 GB for CoreML Parakeet) after
+  // a period without dictation. The next transcription restarts it on demand.
+  _touch() {
+    this._lastUsedAt = Date.now();
+    if (this._idleTimer) return;
+    const idleMs = Number(process.env.OPENWHISPR_SPEECH_IDLE_MS) || 10 * 60 * 1000;
+    this._idleTimer = setInterval(() => {
+      if (this._activeOps > 0) return;
+      if (Date.now() - this._lastUsedAt < idleMs) return;
+      const { running } = this.getServerStatus();
+      if (!running) {
+        clearInterval(this._idleTimer);
+        this._idleTimer = null;
+        return;
+      }
+      debugLogger.info("Unloading idle speech server", { idleMs });
+      clearInterval(this._idleTimer);
+      this._idleTimer = null;
+      this.stopServer().catch((error) =>
+        debugLogger.warn("Idle speech server stop failed", { error: error.message })
+      );
+    }, 60 * 1000);
+    this._idleTimer.unref?.();
   }
 
   getModelsDir() {
@@ -329,6 +357,7 @@ class ParakeetManager {
   }
 
   async _policyAllowedStartServer(modelName, language) {
+    this._touch();
     this.validateModelName(modelName);
     const capability = getParakeetCapability();
     if (!capability.supported) {
@@ -359,6 +388,7 @@ class ParakeetManager {
   }
 
   async createOnlineStream(modelName, options = {}) {
+    this._touch();
     return runLocalModelOperation(
       this,
       "transcription",
@@ -382,6 +412,17 @@ class ParakeetManager {
   }
 
   async transcribeLocalParakeet(audioBlob, options = {}) {
+    this._touch();
+    this._activeOps += 1;
+    try {
+      return await this._transcribeLocalParakeetInner(audioBlob, options);
+    } finally {
+      this._activeOps -= 1;
+      this._touch();
+    }
+  }
+
+  async _transcribeLocalParakeetInner(audioBlob, options = {}) {
     return runLocalModelOperation(
       this,
       "transcription",
