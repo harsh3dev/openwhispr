@@ -56,26 +56,37 @@
     env += (gated - env) * (gated > env ? 0.55 : 0.18);
     tick++;
     if (tick % 3 === 0) {                       // ~20 samples per second
-      let v = env;
-      if (state === "processing") v = 0.25 + 0.2 * Math.sin(t * 5);   // gentle pulse
-      hist.shift(); hist.push(v);
+      hist.shift(); hist.push(state === "processing" ? 0 : env);
     }
     ctx.clearRect(0, 0, W, STRIP);
     const total = BARS * BAR_W + (BARS - 1) * GAP;
     const x0 = (W - total) / 2;
     const mid = STRIP / 2;
+    const processing = state === "processing";
     const g = ctx.createLinearGradient(x0, 0, x0 + total, 0);
     g.addColorStop(0, "rgba(94,234,212,0.85)"); g.addColorStop(1, "rgba(125,211,252,0.85)");
+    // Processing: a soft light travels along a calm row of dots, clearly different
+    // from the live, level-driven bars used while recording.
+    const sweep = ((t * 0.9) % 1.4) * (BARS + 8) - 4;
     for (let i = 0; i < BARS; i++) {
+      const x = x0 + i * (BAR_W + GAP);
+      ctx.fillStyle = g;
+      if (processing) {
+        const d = Math.abs(i - sweep);
+        const glow = Math.max(0, 1 - d / 6);
+        const h = 3 + glow * 9;
+        ctx.globalAlpha = 0.25 + glow * 0.75;
+        ctx.beginPath();
+        ctx.roundRect(x, mid - h / 2, BAR_W, h, BAR_W / 2);
+        ctx.fill();
+        continue;
+      }
       const v = hist[i];
       const edge = 0.45 + 0.55 * Math.sin(Math.PI * (i + 0.5) / BARS); // taper ends
       const h = Math.max(2, v * STRIP * 0.85 * edge);
       ctx.globalAlpha = v < 0.02 ? 0.28 : 0.55 + 0.45 * Math.min(1, v * 1.5);
-      ctx.fillStyle = g;
-      const x = x0 + i * (BAR_W + GAP);
-      const r = BAR_W / 2;
       ctx.beginPath();
-      ctx.roundRect(x, mid - h / 2, BAR_W, h, r);
+      ctx.roundRect(x, mid - h / 2, BAR_W, h, BAR_W / 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
