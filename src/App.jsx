@@ -198,6 +198,19 @@ export default function App() {
   } = recording;
   const isVisuallyProcessing = isProcessing || isPreparing || isStopping;
 
+  // Notch island (macOS main process ignores this elsewhere): mirror dictation
+  // state and the live input level so the island is visible whenever we record.
+  const islandState = isRecording ? "recording" : isVisuallyProcessing ? "processing" : "idle";
+  useEffect(() => {
+    window.electronAPI?.islandUpdate?.({ state: islandState });
+    if (islandState !== "recording") return undefined;
+    const timer = setInterval(() => {
+      const level = getAudioLevel?.();
+      window.electronAPI?.islandUpdate?.({ level: typeof level === "number" ? level : 0 });
+    }, 33);
+    return () => clearInterval(timer);
+  }, [islandState, getAudioLevel]);
+
   const liveTranscript = useLiveTranscriptPanel({
     resizeToContent: resizeLiveTranscriptToContent,
     onWillOpen: onPanelOpened,

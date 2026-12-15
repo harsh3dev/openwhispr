@@ -309,6 +309,7 @@ process.on("unhandledRejection", (reason, promise) => {
 // Import helper module classes (but don't instantiate yet - wait for app.whenReady())
 const EnvironmentManager = require("./src/helpers/environment");
 const WindowManager = require("./src/helpers/windowManager");
+const IslandWindow = require("./src/helpers/island/islandWindow");
 const DatabaseManager = require("./src/helpers/database");
 const ClipboardManager = require("./src/helpers/clipboard");
 const WhisperManager = require("./src/helpers/whisper");
@@ -523,6 +524,7 @@ function initializeCoreManagers() {
   debugLogger.refreshLogLevel();
 
   windowManager = new WindowManager();
+  new IslandWindow().install();
   hotkeyManager = windowManager.hotkeyManager;
   databaseManager = new DatabaseManager();
   // Restore the last validated account scope before any window, IPC handler,
