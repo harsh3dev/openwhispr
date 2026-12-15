@@ -2431,11 +2431,21 @@ class WindowManager {
 
   enforceMainWindowOnTop() {
     if (this.mainWindow && !this.mainWindow.isDestroyed()) {
-      WindowPositionUtil.setupAlwaysOnTop(this.mainWindow);
+      WindowPositionUtil.setupAlwaysOnTop(this.mainWindow, { level: "screen-saver" });
     }
   }
 
   async showMeetingNotification(promptData, { autoDismiss = true } = {}) {
+    // Fork: meeting prompts are permanently disabled.
+    if (promptData?.detectionId) {
+      this.meetingDetectionEngine?.handleDetectionNotificationClosed?.(promptData.detectionId, {
+        flushQueued: false,
+      });
+    }
+    return false;
+  }
+
+  async _showMeetingNotificationDisabled(promptData, { autoDismiss = true } = {}) {
     if (this._onboardingActive) {
       // No card will settle this detection, and while it stays active the
       // engine skips every repeat of it.

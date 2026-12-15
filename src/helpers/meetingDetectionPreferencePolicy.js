@@ -10,12 +10,12 @@ function deriveDetectorPreferences({
   meetingProcessDetection,
   meetingRecordingEnabled = true,
 }) {
-  const audioDetection =
-    meetingRecordingEnabled && notificationsEnabled === true && notifyMeetingDetection === true;
-  return {
-    audioDetection,
-    processDetection: audioDetection && meetingProcessDetection === true,
-  };
+  // Fork: meeting prompts are permanently disabled. Detectors never start.
+  void notificationsEnabled;
+  void notifyMeetingDetection;
+  void meetingProcessDetection;
+  void meetingRecordingEnabled;
+  return { audioDetection: false, processDetection: false };
 }
 
 module.exports = { deriveDetectorPreferences };
